@@ -43,7 +43,9 @@ export default function Phone() {
         </Pressable>
       }
     >
-      <View style={styles.content}>{call ? <CallPanel call={call} /> : <Console />}</View>
+      <View style={styles.content}>
+        {call ? <CallPanel key={call.requestedAt} call={call} /> : <Console />}
+      </View>
     </Screen>
   );
 }

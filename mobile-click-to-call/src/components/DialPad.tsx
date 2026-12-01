@@ -10,9 +10,19 @@ const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
 interface Props {
   /** An E.164 number, or the digits as typed (an extension, say). */
   onCall: (destination: string) => void;
+  /** What the button does with the number: Call, or Transfer. */
+  action?: string;
+  placeholder?: string;
+  /** A second action beside the first, such as Consult first next to Transfer now. */
+  alternate?: { label: string; onPress: (destination: string) => void };
 }
 
-export function DialPad({ onCall }: Props) {
+export function DialPad({
+  onCall,
+  action = 'Call',
+  placeholder = 'Enter a number',
+  alternate,
+}: Props) {
   const [digits, setDigits] = useState('');
   // A full phone number goes out as E.164; anything else, such as an
   // extension like 1001, goes out as typed. DialStack decides which it is.
@@ -23,7 +33,7 @@ export function DialPad({ onCall }: Props) {
     <View style={styles.card}>
       <View style={styles.display}>
         <Text style={[styles.number, !digits && styles.placeholder]} numberOfLines={1}>
-          {digits ? new AsYouType('US').input(digits) : 'Enter a number'}
+          {digits ? new AsYouType('US').input(digits) : placeholder}
         </Text>
         {digits ? (
           <Pressable
@@ -46,14 +56,26 @@ export function DialPad({ onCall }: Props) {
           </Pressable>
         ))}
       </View>
-      <Pressable
-        accessibilityLabel="Call"
-        disabled={!canCall}
-        onPress={() => onCall(destination)}
-        style={[styles.call, !canCall && styles.disabled]}
-      >
-        <Text style={styles.callText}>Call</Text>
-      </Pressable>
+      <View style={styles.actions}>
+        {alternate ? (
+          <Pressable
+            accessibilityLabel={alternate.label}
+            disabled={!canCall}
+            onPress={() => alternate.onPress(destination)}
+            style={[styles.action, styles.alternate, !canCall && styles.disabled]}
+          >
+            <Text style={[styles.callText, styles.alternateText]}>{alternate.label}</Text>
+          </Pressable>
+        ) : null}
+        <Pressable
+          accessibilityLabel={action}
+          disabled={!canCall}
+          onPress={() => onCall(destination)}
+          style={[styles.action, styles.call, !canCall && styles.disabled]}
+        >
+          <Text style={styles.callText}>{action}</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -90,13 +112,11 @@ const styles = StyleSheet.create({
   },
   keyPressed: { backgroundColor: colors.border },
   digit: { fontFamily: fonts.medium, fontSize: 26, color: colors.text },
-  call: {
-    width: KEY * 3 + 16 * 2,
-    paddingVertical: 14,
-    borderRadius: 999,
-    backgroundColor: colors.success,
-    alignItems: 'center',
-  },
+  actions: { flexDirection: 'row', gap: 12, width: KEY * 3 + 16 * 2 },
+  action: { flex: 1, paddingVertical: 14, borderRadius: 999, alignItems: 'center' },
+  call: { backgroundColor: colors.success },
+  alternate: { borderWidth: 1, borderColor: colors.border },
+  alternateText: { color: colors.accent },
   disabled: { opacity: 0.4 },
   callText: { fontFamily: fonts.semibold, color: '#fff', fontSize: 17 },
 });

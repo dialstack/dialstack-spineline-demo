@@ -1,15 +1,22 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { clock, endedText, failureText } from '@c2c/callText';
+import { clock, destinationText, endedText, failureText } from '@c2c/callText';
 import { useClickToCall } from '../clickToCall';
 import { formatForDisplay } from '@c2c/phone';
-import { isFinished, type CallRecord } from '@c2c/rig';
+import { isFinished, type CallRecord, type Consult } from '@c2c/rig';
 import { colors, fonts, radius } from '../theme';
+import { DialPad } from './DialPad';
 import { PatientChart } from './PatientChart';
 
 function banner(call: CallRecord, mobile: string | null, now: number): string {
+  if (call.consult) return consultText(call, call.consult);
   if (call.pending === 'hangup') return 'Ending…';
+  if (call.pending === 'transfer') {
+    return call.transferTo
+      ? `Transferring to ${destinationText(call.transferTo)}…`
+      : 'Transferring…';
+  }
   switch (call.phase) {
     case 'calling_you':
       return mobile ? `Calling your phone · ${formatForDisplay(mobile)}` : 'Calling your phone…';
@@ -29,13 +36,32 @@ function banner(call: CallRecord, mobile: string | null, now: number): string {
   }
 }
 
+/** The patient waits on hold while the user talks to the target on a second call. */
+function consultText(call: CallRecord, consult: Consult): string {
+  const target = destinationText(consult.to);
+  if (call.pending === 'complete') return `Transferring to ${target}…`;
+  if (call.pending === 'cancel') return `Hanging up on ${target}…`;
+  switch (consult.phase) {
+    case 'holding':
+      return 'Putting the patient on hold…';
+    case 'calling_you':
+      return `Answer the second call on your phone · then ${target} is dialed`;
+    case 'dialing':
+      return `Patient on hold · dialing ${target}…`;
+    case 'connected':
+      return `Patient on hold · consulting ${target}`;
+  }
+}
+
 /**
  * The call placed through the user's cell: who it is with, where it stands,
  * and what can be done from here. Audio is on the cell's own call screen.
  */
 export function CallPanel({ call }: { call: CallRecord }) {
-  const { profile, control, dismiss } = useClickToCall();
+  const { profile, control, transfer, consult, complete, cancelConsult, dismiss } =
+    useClickToCall();
   const [now, setNow] = useState(() => Date.now());
+  const [choosingTarget, setChoosingTarget] = useState(false);
   useEffect(() => {
     if (call.phase !== 'connected') return;
     const tick = setInterval(() => setNow(Date.now()), 1000);
@@ -44,6 +70,9 @@ export function CallPanel({ call }: { call: CallRecord }) {
 
   const done = isFinished(call);
   const busy = !!call.pending;
+  // Only while the call is still up and idle: if it ends meanwhile, the
+  // panel goes back to saying how.
+  const picking = choosingTarget && call.phase === 'connected' && !busy;
   const holdLabel =
     call.pending === 'hold'
       ? 'Holding…'
@@ -58,14 +87,34 @@ export function CallPanel({ call }: { call: CallRecord }) {
       <View
         style={[
           styles.banner,
-          (done || call.held) && styles.bannerMuted,
+          (done || (call.held && !call.consult)) && styles.bannerMuted,
           (call.phase === 'calling_you' || call.phase === 'dialing') && styles.bannerRinging,
         ]}
       >
         <Text style={styles.bannerText}>{banner(call, profile?.number ?? null, now)}</Text>
       </View>
       <View style={styles.body}>
-        <PatientChart number={call.to} />
+        {picking ? (
+          <DialPad
+            action="Transfer now"
+            placeholder="Extension or number"
+            onCall={(to) => {
+              setChoosingTarget(false);
+              transfer(to);
+            }}
+            // Talk to the target first: the patient is held, and the cell
+            // rings with a second call to them.
+            alternate={{
+              label: 'Consult first',
+              onPress: (to) => {
+                setChoosingTarget(false);
+                consult(to);
+              },
+            }}
+          />
+        ) : (
+          <PatientChart number={call.to} />
+        )}
         {call.phase === 'calling_you' ? (
           <Text style={styles.hint}>Answer your phone to be connected, or decline to cancel.</Text>
         ) : null}
@@ -79,7 +128,34 @@ export function CallPanel({ call }: { call: CallRecord }) {
             <Text style={[styles.barText, { color: colors.accent }]}>Close</Text>
           </Pressable>
         ) : null}
-        {call.phase === 'connected' ? (
+        {call.consult ? (
+          <>
+            {/* No call to hang up until the user answers the second call. */}
+            <Pressable
+              style={[
+                styles.bar,
+                styles.barOutline,
+                (busy || !call.consult.callId) && styles.disabled,
+              ]}
+              onPress={cancelConsult}
+              disabled={busy || !call.consult.callId}
+            >
+              <Text style={[styles.barText, { color: colors.accent }]}>Cancel</Text>
+            </Pressable>
+            <Pressable
+              style={[
+                styles.bar,
+                styles.barDone,
+                (busy || call.consult.phase !== 'connected') && styles.disabled,
+              ]}
+              onPress={complete}
+              disabled={busy || call.consult.phase !== 'connected'}
+            >
+              <Text style={[styles.barText, { color: '#fff' }]}>Complete transfer</Text>
+            </Pressable>
+          </>
+        ) : null}
+        {call.phase === 'connected' && !picking && !call.consult ? (
           <Pressable
             style={[styles.bar, styles.barOutline, busy && styles.disabled]}
             onPress={() => control(call.held ? 'unhold' : 'hold')}
@@ -88,7 +164,20 @@ export function CallPanel({ call }: { call: CallRecord }) {
             <Text style={[styles.barText, { color: colors.accent }]}>{holdLabel}</Text>
           </Pressable>
         ) : null}
-        {call.phase === 'dialing' || call.phase === 'connected' ? (
+        {call.phase === 'connected' && !call.consult ? (
+          // Transfer sends the patient straight to the target and drops the
+          // cell; Consult first calls the target before handing them over.
+          <Pressable
+            style={[styles.bar, styles.barOutline, busy && styles.disabled]}
+            onPress={() => setChoosingTarget((on) => !on)}
+            disabled={busy}
+          >
+            <Text style={[styles.barText, { color: colors.accent }]}>
+              {picking ? 'Cancel' : 'Transfer'}
+            </Text>
+          </Pressable>
+        ) : null}
+        {(call.phase === 'dialing' || call.phase === 'connected') && !call.consult ? (
           <Pressable
             style={[styles.bar, styles.barEnd, busy && styles.disabled]}
             onPress={() => control('hangup')}
@@ -124,6 +213,7 @@ const styles = StyleSheet.create({
   bar: { flex: 1, borderRadius: radius, paddingVertical: 12, alignItems: 'center' },
   barOutline: { borderWidth: 1, borderColor: colors.border },
   barEnd: { backgroundColor: colors.danger },
+  barDone: { backgroundColor: colors.success },
   barText: { fontFamily: fonts.semibold, fontSize: 15 },
   disabled: { opacity: 0.5 },
 });

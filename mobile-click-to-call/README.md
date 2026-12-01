@@ -12,11 +12,11 @@ example dressed as a product. That README explains the DialStack side (the
 `mobile` Find-Me/Follow-Me alternate, `POST /v1/calls`, the webhooks, call
 control); this one only covers what Spineline adds.
 
-| Tab          | What it shows                                                                                     |
-| ------------ | ------------------------------------------------------------------------------------------------- |
-| **Today**    | Today's appointments, one tap from a call                                                         |
-| **Patients** | The practice's patients, searchable, one tap from a call                                          |
-| **Phone**    | The call in progress with the patient's chart and End / Hold, the user's cell, and a number field |
+| Tab          | What it shows                                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Today**    | Today's appointments, one tap from a call                                                                                                                |
+| **Patients** | The practice's patients, searchable, one tap from a call                                                                                                 |
+| **Phone**    | The call in progress with the patient's chart and End / Hold / Transfer (now, or after consulting the target first), the user's cell, and a number field |
 
 ## Why a separate app
 
@@ -33,7 +33,7 @@ routing, plus their cell if they turn on "Also ring it for incoming calls".
 
 ```
 app ──sign in, patients──▶ Spineline backend
-app ──place, hold, end──▶ click-to-call rig ──▶ DialStack ──rings──▶ user's cell
+app ──place, hold, transfer, end──▶ click-to-call rig ──▶ DialStack ──rings──▶ user's cell
                               ▲                     │
                               └──── webhooks ───────┘
 ```
@@ -78,9 +78,9 @@ npm run rig
 ```
 
 For call status, tunnel the rig's webhook port (8789) and register it with all
-five events. The example's README has the `curl`; keep
-`call.command_succeeded` and `call.command_failed` in `enabled_events`, or Hold
-and End stay pending until they time out.
+six events. The example's README has the `curl`; keep `call.transfer`,
+`call.command_succeeded` and `call.command_failed` in `enabled_events`, or Hold,
+Transfer and End stay pending until they time out.
 
 **3. The app:**
 

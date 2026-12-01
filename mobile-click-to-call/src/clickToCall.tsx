@@ -13,12 +13,16 @@ import { useRouter } from 'expo-router';
 import { useShownCall } from '@c2c/hooks/useShownCall';
 import { formatForDisplay } from '@c2c/phone';
 import {
+  cancelConsult,
   clickToCall,
+  completeTransfer,
+  consultCall,
   controlCall,
   getMobileProfile,
   removeMobileNumber,
   setInboundToCell,
   setMobileNumber,
+  transferCall,
   type CallRecord,
   type CallVerb,
   type MobileProfile,
@@ -32,6 +36,14 @@ type ClickToCall = {
   /** Asks, then rings the user's cell and connects them to `to`. */
   place: (to: string, name?: string) => void;
   control: (verb: CallVerb) => void;
+  /** Sends the person on the call on to an extension or a number; the cell drops. */
+  transfer: (to: string) => void;
+  /** Holds the person on the call and rings the cell with a second call to `to`. */
+  consult: (to: string) => void;
+  /** Hands the person on the call to whoever the consult reached. */
+  complete: () => void;
+  /** Hangs up the consult; the person on the call stays on hold. */
+  cancelConsult: () => void;
   dismiss: () => void;
   saveNumber: (e164: string) => Promise<void>;
   removeNumber: () => Promise<void>;
@@ -93,18 +105,44 @@ export function ClickToCallProvider({ userId, children }: { userId: string; chil
     [userId]
   );
 
+  const transfer = useCallback(
+    (to: string) => {
+      transferCall(userId, to).catch((err: Error) => Alert.alert('Couldn’t transfer', err.message));
+    },
+    [userId]
+  );
+
+  const consult = useCallback(
+    (to: string) => {
+      consultCall(userId, to).catch((err: Error) => Alert.alert('Couldn’t consult', err.message));
+    },
+    [userId]
+  );
+
+  const complete = useCallback(() => {
+    completeTransfer(userId).catch((err: Error) => Alert.alert('Couldn’t transfer', err.message));
+  }, [userId]);
+
+  const cancel = useCallback(() => {
+    cancelConsult(userId).catch((err: Error) => Alert.alert('Couldn’t hang up', err.message));
+  }, [userId]);
+
   const value = useMemo<ClickToCall>(
     () => ({
       profile,
       call,
       place,
       control,
+      transfer,
+      consult,
+      complete,
+      cancelConsult: cancel,
       dismiss,
       saveNumber: async (e164) => setProfile(await setMobileNumber(userId, e164)),
       removeNumber: async () => setProfile(await removeMobileNumber(userId)),
       setInbound: async (on) => setProfile(await setInboundToCell(userId, on)),
     }),
-    [profile, call, place, control, dismiss, userId]
+    [profile, call, place, control, transfer, consult, complete, cancel, dismiss, userId]
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
