@@ -102,3 +102,7 @@ This application is a vertical SaaS platform for chiropractors that showcases Di
 - ESLint configuration was migrated from deprecated `next lint` to ESLint CLI
 - Database timestamps use automatic triggers for `updated_at` field
 - Form validation errors are handled through React Hook Form's error system
+
+## Overrides onto a major in the mobile apps
+
+`mobile/` and `mobile-click-to-call/` override `css-what@<8.1.0` → ^8.1.0 for a security fix; `css-select` 5, under `react-native-svg`, asks for ^6. It is reached only through `react-native-svg/css`, which neither app imports, so Metro never bundles it. Drop the override when `react-native-svg` moves to a css-select that allows css-what ^8.
