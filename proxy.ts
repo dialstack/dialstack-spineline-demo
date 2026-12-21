@@ -7,8 +7,9 @@ const isDevelopment = process.env.NODE_ENV === 'development';
 /**
  * Next.js proxy for request logging
  *
- * Logs all incoming requests with method, path, and duration
- * Similar to pino-http middleware in Express
+ * Logs all incoming requests with method and path. It runs before the route,
+ * so it cannot see the route's status or duration: it logs a status only for
+ * the requests it answers itself.
  *
  * Access logs are disabled in development to reduce noise.
  */
@@ -18,30 +19,40 @@ export function proxy(request: NextRequest) {
   // Server Action handler, and scanners' forged actions make it throw (500).
   // Adding a `'use server'` action means letting POST through here.
   const isPage = !request.nextUrl.pathname.startsWith('/api/');
-  const response =
-    isPage && request.method !== 'GET' && request.method !== 'HEAD'
-      ? new NextResponse('Method Not Allowed', { status: 405, headers: { Allow: 'GET, HEAD' } })
-      : NextResponse.next();
+  // next-auth takes a credentials provider's callback only as a POST: it throws
+  // on any other method (500), which scanners hit. These are the credentials
+  // providers in lib/auth.ts; an OAuth provider's callback is a GET.
+  const isAuthCallback = /^\/api\/auth\/callback\/(login|signup|updateemail)\/?$/.test(
+    request.nextUrl.pathname
+  );
+  let response: NextResponse;
+  if (isPage && request.method !== 'GET' && request.method !== 'HEAD') {
+    response = new NextResponse('Method Not Allowed', {
+      status: 405,
+      headers: { Allow: 'GET, HEAD' },
+    });
+  } else if (isAuthCallback && request.method !== 'POST') {
+    response = new NextResponse('Method Not Allowed', { status: 405, headers: { Allow: 'POST' } });
+  } else {
+    response = NextResponse.next();
+  }
 
   // Skip access logs in development
   if (isDevelopment) {
     return response;
   }
 
-  const startTime = Date.now();
+  const passedThrough = response.headers.get('x-middleware-next') === '1';
   const { method, url, headers } = request;
   const pathname = new URL(url).pathname;
 
   // Log the request asynchronously (don't block the response)
   Promise.resolve().then(() => {
-    const duration = Date.now() - startTime;
-
     logger.info({
       msg: `${method} ${pathname}`,
       method,
       path: pathname,
-      duration_ms: duration.toString(),
-      status_code: response.status.toString(),
+      status_code: passedThrough ? undefined : response.status.toString(),
       user_agent: headers.get('user-agent') || undefined,
       source_ip: headers.get('x-forwarded-for') || headers.get('x-real-ip') || undefined,
       request: {
@@ -59,13 +70,7 @@ export function proxy(request: NextRequest) {
           'x-real-ip': headers.get('x-real-ip') || undefined,
         },
       },
-      response: {
-        statusCode: response.status.toString(),
-        headers: {
-          'content-type': response.headers.get('content-type') || undefined,
-          'content-length': response.headers.get('content-length') || undefined,
-        },
-      },
+      response: passedThrough ? undefined : { statusCode: response.status.toString() },
     });
   });
 
