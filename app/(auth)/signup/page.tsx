@@ -37,7 +37,12 @@ export default function Signup() {
         redirect: false,
       });
 
-      if (result?.error) {
+      if (result?.error === 'SignupNotAvailable') {
+        form.setError('root', {
+          type: 'manual',
+          message: 'Sign-up is not available.',
+        });
+      } else if (result?.error) {
         // Just assume the error is because the email is already in use
         form.setError('root', {
           type: 'manual',
