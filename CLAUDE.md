@@ -105,4 +105,4 @@ This application is a vertical SaaS platform for chiropractors that showcases Di
 
 ## Overrides onto a major in the mobile apps
 
-`mobile/` and `mobile-click-to-call/` override `css-what@<8.1.0` → ^8.1.0 for a security fix; `css-select` 5, under `react-native-svg`, asks for ^6. It is reached only through `react-native-svg/css`, which neither app imports, so Metro never bundles it. Drop the override when `react-native-svg` moves to a css-select that allows css-what ^8.
+`mobile/` and `mobile-click-to-call/` override `css-what@<8.1.0` → ^8.1.0 for a security fix; `css-select` 5, under `react-native-svg`, asks for ^6. It is reached only through `react-native-svg/css`, which neither app imports, so Metro never bundles it. They also override `domutils@<4.1.0` → ^4.1.2 (`css-select` 5 asks for ^3). Both forced versions are ESM-only, so css-select's `require()` of them needs Node ≥20.19. css-select's default adapter throws on 4.x, but `react-native-svg/css` always passes its own. Drop both overrides when `react-native-svg` moves to a css-select that allows css-what ^8 and domutils ^4.
