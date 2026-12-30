@@ -4,7 +4,7 @@ A vertical SaaS platform for chiropractors that showcases DialStack embedded voi
 
 ## Features
 
-- **User Authentication**: Secure signup/login system with NextAuth.js
+- **User Authentication**: Secure login with NextAuth.js
 - **PostgreSQL Database**: Robust data storage with connection pooling
 - **Modern UI**: Built with Next.js 15, React 19, and Tailwind CSS
 - **Type Safety**: Full TypeScript support with strict type checking
@@ -163,14 +163,41 @@ A vertical SaaS platform for chiropractors that showcases DialStack embedded voi
 
    **Note**: Migrations run automatically in production when the container starts (via `start:migrate` script). For development, run migrations manually with `npm run migrate`.
 
-5. **Run the development server**
+5. **Add a practice**
+
+   There is no sign-up page. Create a DialStack account with the secret key Spineline uses (`POST /v1/accounts`), or in the admin portal on the same platform and in the same mode: sandbox for an `sk_test_` key, live for `sk_live_`. Spineline can't reach any other account.
+
+   Hash a password:
+
+   ```bash
+   node -e "console.log(require('bcryptjs').hashSync(process.argv[1], 12))" 'your-password'
+   ```
+
+   Then add the practice, with that hash and the ID of the account, to `spineline_db`. The demo data uses these three providers:
+
+   ```sql
+   WITH practice AS (
+     INSERT INTO practices (email, password, dialstack_account_id)
+     VALUES ('you@example.com', '$2b$12$...', 'acct_...')
+     RETURNING id
+   )
+   INSERT INTO providers (practice_id, first_name, last_name, specialty)
+   SELECT practice.id, 'Dr.', p.last_name, p.specialty
+   FROM practice, (VALUES
+     ('Martinez', 'General Chiropractic'),
+     ('Chen', 'Sports Medicine'),
+     ('Johnson', 'Pediatric Care')
+   ) AS p (last_name, specialty);
+   ```
+
+6. **Run the development server**
 
    ```bash
    npm run dev
    ```
 
-6. **Open your browser**
-   Navigate to [http://localhost:3000](http://localhost:3000)
+7. **Open your browser**
+   Navigate to [http://localhost:3000](http://localhost:3000) and log in with that email and password.
 
 ## AI Receptionist (DialStack AI Agent) Wiring
 
@@ -223,6 +250,7 @@ The application uses PostgreSQL with the following main tables:
 - `id` - Primary key (serial)
 - `email` - User email (unique)
 - `password` - Hashed password
+- `dialstack_account_id` - The practice's DialStack account
 - `created_at` - Account creation timestamp
 - `updated_at` - Last update timestamp
 
@@ -286,7 +314,7 @@ npm run migrate:down
 
 The app uses NextAuth.js with custom credentials provider:
 
-- **Signup**: Creates new practice accounts with email/password
+- **No sign-up**: Practices are added by hand (see step 5 of [Installation](#installation))
 - **Login**: Authenticates existing users
 - **Password Security**: bcrypt with 12 salt rounds
 - **Session Management**: JWT-based sessions

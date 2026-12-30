@@ -46,19 +46,11 @@ function AuthButtons() {
   }
 
   return (
-    <>
-      <Link href="/login">
-        <Button variant="secondary" className="bg-white" size="lg" data-testid="login-button">
-          Log in
-        </Button>
-      </Link>
-      <Link href="/signup">
-        <Button size="lg" className="flex items-center gap-x-1">
-          Get started
-          <ArrowRight />
-        </Button>
-      </Link>
-    </>
+    <Link href="/login">
+      <Button variant="secondary" className="bg-white" size="lg" data-testid="login-button">
+        Log in
+      </Button>
+    </Link>
   );
 }
 
@@ -183,14 +175,13 @@ export default function LandingPage() {
         <div className="mx-auto max-w-screen-lg px-4">
           <div className="flex flex-col items-center gap-12 pb-40 pt-12 text-white sm:flex-row sm:pb-32 sm:pt-20">
             <div>
-              <h2 className="mb-2 text-left text-4xl font-bold">Get started today.</h2>
+              <h2 className="mb-2 text-left text-4xl font-bold">Already using Spineline?</h2>
               <p className="mb-6 text-left text-xl sm:text-2xl">
-                Join thousands of chiropractors using Spineline to streamline their practice. Simple
-                setup, powerful features.
+                Log in to see your schedule, your patients and your calls in one place.
               </p>
-              <Link href="/signup">
+              <Link href="/login">
                 <Button variant="secondary" size="lg" className="gap-1.5 text-primary">
-                  Get started
+                  Log in
                   <ArrowRight size={22} />
                 </Button>
               </Link>

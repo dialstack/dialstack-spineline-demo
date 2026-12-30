@@ -58,11 +58,12 @@ once and seed demo data from the tools panel, so Today and Patients have
 something to show.
 
 **2. The rig**, from the SDK example, against the **practice's** DialStack
-account. That is `practices.dialstack_account_id`, the account Spineline created
-at sign-up. The account needs a phone number for outbound caller ID, and it
+account. That is `practices.dialstack_account_id`, the account the practice was
+added with. The account needs a phone number for outbound caller ID, and it
 has to be a **live** account: a sandbox account never dials real phone numbers,
-so your cell would never ring. A Spineline running against a sandbox key (an
-`sk_test_…`, as a local `npm run dev` often does) creates sandbox practices.
+so your cell would never ring. Spineline must then run with an `sk_live_…` key:
+a sandbox key (`sk_test_…`, common for a local `npm run dev`) can't reach a live
+account.
 
 From a checkout of [dialstack-sdk](https://github.com/dialstack/dialstack-sdk).
 In this monorepo that is `../../sdk`. From the public `dialstack-spineline-demo`

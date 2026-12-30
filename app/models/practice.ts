@@ -27,27 +27,6 @@ export function getTimezone(practice: Practice): string {
 
 // Practice class with PostgreSQL methods
 class PracticeModel {
-  // Create a new practice
-  static async create(
-    practiceData: Omit<Practice, 'id' | 'created_at' | 'updated_at'>
-  ): Promise<Practice> {
-    const pool = await dbConnect();
-
-    try {
-      // Hash the password before storing
-      const hashedPassword = await bcrypt.hash(practiceData.password, 12);
-
-      const result = await pool.query(
-        'INSERT INTO practices (email, password, created_at, updated_at) VALUES ($1, $2, NOW(), NOW()) RETURNING *',
-        [practiceData.email, hashedPassword]
-      );
-
-      return result.rows[0];
-    } catch (error) {
-      throw new Error(`Failed to create practice: ${error}`);
-    }
-  }
-
   // Find practice by email
   static async findByEmail(email: string): Promise<Practice | null> {
     const pool = await dbConnect();

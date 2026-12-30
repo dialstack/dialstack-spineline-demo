@@ -157,29 +157,6 @@ class ProviderModel {
     // Strip the appointment_count from results (not part of Provider interface)
     return result.rows.map(({ appointment_count, ...provider }) => provider);
   }
-
-  /**
-   * Create default providers for a new practice
-   */
-  static async createDefaults(practiceId: number): Promise<Provider[]> {
-    const defaults: CreateProviderInput[] = [
-      {
-        first_name: 'Dr.',
-        last_name: 'Martinez',
-        specialty: 'General Chiropractic',
-      },
-      { first_name: 'Dr.', last_name: 'Chen', specialty: 'Sports Medicine' },
-      { first_name: 'Dr.', last_name: 'Johnson', specialty: 'Pediatric Care' },
-    ];
-
-    const providers: Provider[] = [];
-    for (const data of defaults) {
-      const provider = await this.create(practiceId, data);
-      providers.push(provider);
-    }
-
-    return providers;
-  }
 }
 
 export default ProviderModel;

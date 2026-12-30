@@ -22,7 +22,7 @@ export function proxy(request: NextRequest) {
   // next-auth takes a credentials provider's callback only as a POST: it throws
   // on any other method (500), which scanners hit. These are the credentials
   // providers in lib/auth.ts; an OAuth provider's callback is a GET.
-  const isAuthCallback = /^\/api\/auth\/callback\/(login|signup|updateemail)\/?$/.test(
+  const isAuthCallback = /^\/api\/auth\/callback\/(login|updateemail)\/?$/.test(
     request.nextUrl.pathname
   );
   let response: NextResponse;

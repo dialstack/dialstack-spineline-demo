@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { getServerSession } from 'next-auth';
 import { redirect } from 'next/navigation';
 import Form from './form';
@@ -17,12 +16,6 @@ export default async function Login() {
       </div>
       <div className="flex flex-col gap-y[24x]">
         <Form />
-        <div>
-          New user?{' '}
-          <Link href="/signup" className="font-medium">
-            Create an account{' '}
-          </Link>
-        </div>
       </div>
     </>
   );

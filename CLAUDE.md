@@ -24,8 +24,9 @@ This application is a vertical SaaS platform for chiropractors that showcases Di
 
 ### Authentication Flow
 
-- Uses NextAuth.js with custom credentials providers for both login and signup
-- Two providers configured: 'login' and 'signup' (both CredentialsProvider)
+- Uses NextAuth.js with custom credentials providers
+- Two providers configured: 'login' and 'updateemail' (both CredentialsProvider)
+- There is no sign-up: practices are added by hand (see Installation in `README.md`)
 - JWT session strategy with custom callbacks for session/token management
 - Passwords hashed with bcryptjs using 12 salt rounds
 
@@ -98,7 +99,6 @@ This application is a vertical SaaS platform for chiropractors that showcases Di
 - The connection pool in `lib/dbConnect.ts` is critical - all database operations must use `await dbConnect()`
 - Use node-pg-migrate for all schema changes - never modify the database directly
 - All patient data is scoped to practices (multi-tenant) - always filter by practice_id
-- NextAuth providers are configured for both login and signup flows in the same file
 - ESLint configuration was migrated from deprecated `next lint` to ESLint CLI
 - Database timestamps use automatic triggers for `updated_at` field
 - Form validation errors are handled through React Hook Form's error system
